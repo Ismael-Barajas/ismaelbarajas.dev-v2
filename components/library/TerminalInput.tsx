@@ -25,8 +25,16 @@ import {
   type Location,
 } from "lib/commands";
 import { colorToHex } from "lib/intro";
-import { clearEntries, describeClick, log, setView, type PlaybackSample } from "lib/navLog";
+import {
+  clearEntries,
+  describeClick,
+  log,
+  reducedMotion,
+  setView,
+  type PlaybackSample,
+} from "lib/navLog";
 import fetcher from "lib/fetcher";
+import { abortCountdown, goToOrbit, startCountdown } from "lib/orbit/launch";
 import { getPreference, getTier, setPreference } from "lib/perfStore";
 import type { SteamLibrary, SteamPresence } from "lib/steam";
 import { CURSOR_GLYPH } from "./TerminalLine";
@@ -104,6 +112,7 @@ function readContext(
     location,
     theme: root.classList.contains("dark") ? "dark" : "light",
     effects: { preference: getPreference(), tier: getTier() },
+    reducedMotion: reducedMotion(),
     nowPlaying,
     steamPresence,
     steamLibrary,
@@ -129,6 +138,13 @@ export function applyEffect(effect: Effect, router: NextRouter) {
         });
       return;
     }
+    case "launch":
+      startCountdown(
+        effect.countdown,
+        (line) => log("out", line, { instant: true }),
+        () => goToOrbit(router),
+      );
+      return;
     case "back":
       router.back();
       return;
@@ -258,6 +274,7 @@ const TerminalInput = ({ promptColor, inputRef, onTick, onActivity }: Props) => 
       if (input.selectionStart !== input.selectionEnd) return;
       e.preventDefault();
       log("cmd", `${value}^C`, { instant: true, prompt });
+      if (abortCountdown()) log("out", "launch scrubbed", { instant: true });
       set("");
       setDraft("");
       setCursor(history.length);

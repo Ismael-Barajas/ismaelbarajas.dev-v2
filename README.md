@@ -75,7 +75,7 @@ BLOB_READ_WRITE_TOKEN=
 # Deployed origin, used by the CSRF origin check (localhost is accepted outside production)
 NEXT_PUBLIC_SITE_URL=https://ismaelbarajas.dev
 
-# Optional: Upstash Redis for login rate limiting that survives serverless isolates
+# Optional: Upstash Redis for login rate limiting (and the /orbit download cooldown) that survives serverless isolates
 UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
 
@@ -121,6 +121,7 @@ npm run seed           # Fill empty tables with seed data (non-destructive)
 npm run seed -- --reset  # Wipe and reseed experiences and projects
 npm run admin:hash     # Generate a bcrypt hash for ADMIN_PASSWORD_HASH
 npm run spotify:token  # Mint a new Spotify refresh token (opens a browser)
+npm run orbit:snapshot  # Refresh the satellite snapshot /orbit falls back to
 npm run favicon -- <image>  # Regenerate favicon.ico, favicon-32.png, apple-touch-icon.png, icon-192/512.png in public/ (uses sharp, installed with Next)
 ```
 
@@ -132,6 +133,7 @@ npm run favicon -- <image>  # Regenerate favicon.ico, favicon-32.png, apple-touc
 │   ├── compressions.tsx   # Compressions app landing page
 │   ├── listen.tsx         # Spotify listening page (top tracks, playlists, liked songs)
 │   ├── play.tsx           # Steam presence and game lists (/play)
+│   ├── orbit.tsx          # Hidden satellite globe (/orbit)
 │   ├── login.tsx          # Hidden sign-in page (not linked from the site)
 │   ├── _document.tsx      # Pre-paint bootstrap for theme, perf tier, and boot intro; favicons; fonts
 │   └── api/               # API routes (Spotify, Steam, experience, projects, admin)
@@ -139,6 +141,7 @@ npm run favicon -- <image>  # Regenerate favicon.ico, favicon-32.png, apple-touc
 │   ├── admin/             # Inline admin view: side drawer, forms, sortable list, toolbars, admin bar
 │   ├── compressions/      # Compressions landing page sections and atoms
 │   ├── layouts/           # Page section components (Hero, About, Experience, etc.)
+│   ├── orbit/             # Globe, hero satellite, and the transition to /orbit
 │   └── library/           # Reusable UI components (NavBar, NavTerminal, NowPlaying, EffectsToggle, etc.)
 ├── lib/
 │   ├── content/           # Content defaults, icon allowlists, bio {age} helper, server loader
@@ -154,6 +157,7 @@ npm run favicon -- <image>  # Regenerate favicon.ico, favicon-32.png, apple-touc
 │   ├── steam.ts           # Steam Web API client and presence/library mapping
 │   ├── steam/             # Steam hide list and list sizes, playtime and last-seen formatting
 │   ├── steamPresenceFetcher.ts  # Client fetcher for /api/steam/presence
+│   ├── orbit/             # Satellite data and snapshot, positions, transition and countdown
 │   ├── site.ts            # Site map (sections, pages, listen tabs, contact links) shared by nav and terminal
 │   ├── commands.ts        # Pure terminal command interpreter and tab completion
 │   ├── navLog.ts          # Terminal log store and describe* helpers
@@ -165,7 +169,7 @@ npm run favicon -- <image>  # Regenerate favicon.ico, favicon-32.png, apple-touc
 │   ├── session.ts         # Iron-session config
 │   └── prisma.ts          # Prisma client
 ├── hooks/                 # Custom React hooks (useTheme, useAdmin, useContent, useReorder, usePerformanceTier, useNowPlaying, useSteamPresence, useNavObservers, etc.)
-├── scripts/               # admin-hash, spotify-refresh-token, make-favicon
+├── scripts/               # admin-hash, spotify-refresh-token, make-favicon, orbit-snapshot, make-earth
 ├── __tests__/             # Vitest test suites
 ├── prisma/
 │   ├── schema.prisma      # Database schema (Experience, Project, Profile, ContactLink models)
@@ -174,6 +178,24 @@ npm run favicon -- <image>  # Regenerate favicon.ico, favicon-32.png, apple-touc
 ├── .github/workflows/     # Claude Code @claude-mention action
 └── public/                # Static assets, favicons, OG images
 ```
+
+## Orbit
+
+`/orbit` is a hidden page: a dithered globe with about 800 real satellites drawn where they are right now. They move at their real speed, which is slow to watch, so a `60×` button speeds up time until it is switched off. Nothing on the site links to it, search engines are told not to index it, and `ls`, `help`, and tab completion leave it out. There are two ways in: catch the tiny satellite that sometimes crosses the hero, or type `orbit` or `launch` in the terminal.
+
+**Orbits** come from [CelesTrak](https://celestrak.org) (space stations, GPS, the brightest satellites, and an even sample of Starlink). Production downloads them on the server at most every 12 hours, and browsers never contact CelesTrak. It blocks clients that ask too often, so any failure stops all requests for 12 hours (remembered in Upstash Redis when it is configured, otherwise per server instance) and the last good page stays up.
+
+Development, preview deployments, and local builds use the committed snapshot, `lib/orbit/snapshot.json`. A production build whose download fails uses it too. Positions drift as orbits age, so refresh it now and then, no more than once every two hours:
+
+```bash
+npm run orbit:snapshot
+```
+
+To make a local production build download live orbits, set `ORBIT_LIVE_DATA=1`.
+
+**The Earth map** (`public/orbit/earth.webp`) is a small grayscale version of NASA's [Blue Marble](https://svs.gsfc.nasa.gov/2915), which is in the public domain. `scripts/make-earth.mjs` made it.
+
+satellite.js also ships WASM builds that this page doesn't use. They hang the Next build, so `turbopack.resolveAlias` in `next.config.js` leaves them out.
 
 ## Admin View
 
@@ -211,7 +233,7 @@ Plaintext `ADMIN_PASSWORD` still works as a fallback (compared in constant time)
 
 ## Testing
 
-Tests use [Vitest](https://vitest.dev/) and cover security utilities, rate limiting, API routes, authentication, input validation, uploads, Spotify integration and now-playing caching, Steam presence and library routes, the terminal command interpreter, the navigation log, the boot intro, the typing queue, performance tier classification, the content defaults and `{age}` bio helper, the contact-link registry, and drag-and-drop reordering.
+Tests use [Vitest](https://vitest.dev/) and cover security utilities, rate limiting, API routes, authentication, input validation, uploads, Spotify integration and now-playing caching, Steam presence and library routes, the terminal command interpreter, the navigation log, the boot intro, the typing queue, performance tier classification, the content defaults and `{age}` bio helper, the contact-link registry, drag-and-drop reordering, and the orbit page's data, positions, and transition.
 
 ```bash
 npm test           # Run all tests once

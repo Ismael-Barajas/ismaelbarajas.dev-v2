@@ -23,11 +23,13 @@ const ABOUT: Location = { pathname: "/", hash: "about" };
 const LISTEN: Location = { pathname: "/listen", hash: "" };
 const PLAYLISTS: Location = { pathname: "/listen", hash: "playlists" };
 const COMPRESSIONS: Location = { pathname: "/compressions", hash: "" };
+const ORBIT: Location = { pathname: "/orbit", hash: "" };
 
 const ctx = (over: Partial<CommandContext> = {}): CommandContext => ({
   location: HOME,
   theme: "dark",
   effects: { preference: "auto", tier: "full" },
+  reducedMotion: false,
   nowPlaying: null,
   accent: "#d4a053",
   uptimeMs: 192_000,
@@ -555,5 +557,67 @@ describe("formatUptime", () => {
     expect(formatUptime(0)).toBe("0m 0s");
     expect(formatUptime(192_000)).toBe("3m 12s");
     expect(formatUptime(3_725_000)).toBe("1h 2m");
+  });
+});
+
+describe("the hidden /orbit page", () => {
+  it("is a place the terminal knows once the visitor is there", () => {
+    expect(parseLocation("/orbit", "")).toEqual(ORBIT);
+    expect(parseLocation("/orbit/", "")).toEqual(ORBIT);
+    expect(formatPrompt(ORBIT)).toBe("~/orbit $");
+    expect(run("pwd", ctx({ location: ORBIT })).lines).toEqual([{ kind: "out", text: "/orbit" }]);
+    expect(scrollSections("/orbit")).toEqual([]);
+  });
+
+  it("leads home and onwards", () => {
+    for (const t of ["..", "~", "/", ""]) expect(resolvePath(t, ORBIT)).toEqual(HOME);
+    expect(resolvePath("../listen", ORBIT)).toEqual(LISTEN);
+    expect(run("cd ..", ctx({ location: ORBIT }))).toEqual({
+      lines: [],
+      effect: { type: "navigate", to: HOME },
+    });
+  });
+
+  it("is not listed, completed or reachable with cd", () => {
+    for (const at of [HOME, LISTEN, ORBIT]) {
+      expect(listDir(at).join(" ")).not.toContain("orbit");
+    }
+    expect(listDir(ORBIT)).toEqual([]);
+    for (const line of ["o", "or", "orb", "la", "cd o", "cd /o", "ls or", ""]) {
+      const { matches } = complete(line, HOME);
+      expect(matches).not.toContain("orbit");
+      expect(matches).not.toContain("orbit/");
+      expect(matches).not.toContain("launch");
+    }
+    expect(helpLines().join("\n")).not.toMatch(/orbit|launch/);
+    expect(run("cd orbit", ctx())).toEqual({
+      lines: [{ kind: "err", text: "cd: no such directory: orbit" }],
+    });
+    expect(run("ls orbit", ctx()).lines[0].kind).toBe("err");
+  });
+});
+
+describe("orbit and launch", () => {
+  it.each(["orbit", "launch", "LAUNCH now"])("%s counts down, then launches", (line) => {
+    const { lines, effect } = run(line, ctx());
+    expect(lines).toEqual([]);
+    expect(effect).toEqual({ type: "launch", countdown: ["T-3", "T-2", "T-1", "liftoff"] });
+  });
+
+  it("counts down on the reduced tier too", () => {
+    const reduced = ctx({ effects: { preference: "reduced", tier: "reduced" } });
+    expect(run("orbit", reduced).effect?.type).toBe("launch");
+  });
+
+  it("goes straight there on the low tier or with reduced motion", () => {
+    const direct = { lines: [], effect: { type: "navigate", to: ORBIT } };
+    expect(run("orbit", ctx({ effects: { preference: "auto", tier: "low" } }))).toEqual(direct);
+    expect(run("launch", ctx({ reducedMotion: true }))).toEqual(direct);
+  });
+
+  it("stays put when already there", () => {
+    expect(run("orbit", ctx({ location: ORBIT }))).toEqual({
+      lines: [{ kind: "out", text: "already in orbit." }],
+    });
   });
 });

@@ -10,6 +10,9 @@
  *   /               about experience projects contact   listen/ compressions/
  *   /listen         top playlists liked      ("top" is the hashless default)
  *   /compressions   why capabilities formats workflow whats-new download
+ *
+ * /orbit is hidden: the terminal knows where it is (the prompt, `pwd`, `cd ..`
+ * from it) but no page lists it, so `ls`, `cd` and completion never show it.
  */
 import { describePlayback, formatTime, type PlaybackSample } from "./navLog";
 import {
@@ -23,7 +26,7 @@ import type { SteamLibrary, SteamPresence } from "./steam";
 import { formatLastSeen, formatPlaytime } from "./steam/format";
 import { COMPRESSIONS_SECTIONS, LISTEN_TABS, PAGES, SECTIONS } from "./site";
 
-export type Pathname = "/" | "/listen" | "/play" | "/compressions";
+export type Pathname = "/" | "/listen" | "/play" | "/compressions" | "/orbit";
 
 /** Where the visitor is; `hash` without its "#", "" for the top of a page. */
 export interface Location {
@@ -32,12 +35,15 @@ export interface Location {
 }
 
 const HOME: Location = { pathname: "/", hash: "" };
+const ORBIT: Location = { pathname: "/orbit", hash: "" };
 
 const TREE: Record<Pathname, { dirs: readonly string[]; sections: readonly string[] }> = {
   "/": { dirs: PAGES.map((p) => p.pathname.slice(1)), sections: SECTIONS.map((s) => s.hash) },
   "/listen": { dirs: [], sections: LISTEN_TABS.map((t) => t.key) },
   "/play": { dirs: [], sections: [] },
   "/compressions": { dirs: [], sections: COMPRESSIONS_SECTIONS },
+  // In no page's `dirs`, so nothing lists it.
+  "/orbit": { dirs: [], sections: [] },
 };
 
 /** Sections that are the page's own top, so they carry no hash. */
@@ -155,6 +161,8 @@ export const COMMANDS: readonly Command[] = [
   { name: "sudo", usage: "sudo", description: "", hidden: true },
   { name: "rm", usage: "rm", description: "", hidden: true },
   { name: "neofetch", usage: "neofetch", description: "", hidden: true },
+  { name: "orbit", usage: "orbit", description: "", hidden: true },
+  { name: "launch", usage: "launch", description: "", hidden: true },
 ];
 
 const VISIBLE = COMMANDS.filter((c) => !c.hidden);
@@ -169,6 +177,8 @@ export interface CommandContext {
   location: Location;
   theme: "dark" | "light";
   effects: { preference: PerfPreference; tier: PerfTier };
+  /** The system's reduce-motion setting. */
+  reducedMotion: boolean;
   nowPlaying: PlaybackSample | null;
   /** Undefined until the first poll lands. */
   steamPresence?: SteamPresence;
@@ -189,6 +199,8 @@ export interface OutputLine {
 
 export type Effect =
   | { type: "navigate"; to: Location }
+  /** Print `countdown` a beat at a time, then make the trip to /orbit. */
+  | { type: "launch"; countdown: readonly string[] }
   | { type: "back" }
   | { type: "clear" }
   | { type: "theme"; value: "dark" | "light" }
@@ -280,6 +292,16 @@ function steam(ctx: CommandContext): CommandResult {
   return { lines };
 }
 
+const COUNTDOWN = ["T-3", "T-2", "T-1", "liftoff"];
+
+function launch(ctx: CommandContext): CommandResult {
+  if (ctx.location.pathname === ORBIT.pathname) return say(out("already in orbit."));
+  if (ctx.reducedMotion || ctx.effects.tier === "low") {
+    return { lines: [], effect: { type: "navigate", to: ORBIT } };
+  }
+  return { lines: [], effect: { type: "launch", countdown: COUNTDOWN } };
+}
+
 export function run(line: string, ctx: CommandContext): CommandResult {
   const { name, args } = parseLine(line);
   const arg = args[0] ?? "";
@@ -360,6 +382,10 @@ export function run(line: string, ctx: CommandContext): CommandResult {
 
     case "neofetch":
       return neofetch(ctx);
+
+    case "orbit":
+    case "launch":
+      return launch(ctx);
 
     default:
       return say(err(`command not found: ${name}`), out("type help for a list of commands"));

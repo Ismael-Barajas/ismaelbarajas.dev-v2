@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { animate } from "motion/mini";
 import useNowPlaying from "hooks/useNowPlaying";
+import usePublishAccent from "hooks/usePublishAccent";
 import type { NowPlayingSong } from "lib/nowPlayingFetcher";
 import {
   estimateProgress,
@@ -326,25 +327,7 @@ const NowPlaying = ({ variant = "card" }: { variant?: "card" | "compact" }) => {
   const colorPalette = isActive ? data?.palette : undefined;
   const { progress, duration } = useSongProgress(data, mutate);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    const clear = () => {
-      root.style.removeProperty("--now-playing-accent");
-      root.style.removeProperty("--accent-ui");
-    };
-    const accent = colorPalette?.vibrant || colorPalette?.muted;
-    if (accent) {
-      root.style.setProperty("--now-playing-accent", accent);
-      // Unregistered twin for stylesheet var() use; clearing it falls back
-      // to the site's default accent in globals.css.
-      root.style.setProperty("--accent-ui", accent);
-    } else {
-      clear();
-    }
-    // Drop the tint when the widget unmounts so it doesn't follow the visitor
-    // onto pages that have no Now Playing card.
-    return clear;
-  }, [colorPalette]);
+  usePublishAccent(colorPalette);
 
   if (isLoading && compact) {
     return (

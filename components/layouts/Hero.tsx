@@ -1,33 +1,15 @@
 import dynamic from "next/dynamic";
 import useTheme from "hooks/useTheme";
 import usePerformanceTier from "hooks/usePerformanceTier";
+import { parseColor } from "lib/color";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BackToTop } from "..";
+import DriftingSatellite from "components/orbit/DriftingSatellite";
 import DecryptedText from "../library/DecryptedText";
 
 const Dither = dynamic(() => import("../library/Dither"), {
   ssr: false,
 });
-
-function parseColor(color: string): [number, number, number] {
-  const hex = color.match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
-  if (hex) {
-    return [
-      parseInt(hex[1], 16) / 255,
-      parseInt(hex[2], 16) / 255,
-      parseInt(hex[3], 16) / 255,
-    ];
-  }
-  const rgb = color.match(/rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/);
-  if (rgb) {
-    return [
-      parseInt(rgb[1]) / 255,
-      parseInt(rgb[2]) / 255,
-      parseInt(rgb[3]) / 255,
-    ];
-  }
-  return [0.533, 0.533, 0.533];
-}
 
 const Hero = () => {
   const heroRef = useRef(null);
@@ -118,6 +100,7 @@ const Hero = () => {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-1/3 bg-gradient-to-b from-transparent to-background transition-colors duration-700"
       />
+      <DriftingSatellite />
       <BackToTop elementRef={heroRef} />
     </section>
   );
