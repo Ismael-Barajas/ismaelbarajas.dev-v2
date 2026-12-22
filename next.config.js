@@ -37,7 +37,15 @@ module.exports = {
   experimental: { agentUpgrade: false },
   serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg"],
   transpilePackages: ["three", "@react-three/fiber", "@react-three/postprocessing", "its-fine"],
-  turbopack: {},
+  turbopack: {
+    resolveAlias: {
+      // satellite.js 7 also exports WASM runtimes, which /orbit doesn't use.
+      // The threaded one starts a worker from its own file, and following
+      // that loop hangs the build.
+      "#wasm-single-thread": false,
+      "#wasm-multi-thread": false,
+    },
+  },
   images: {
     qualities: [75, 100],
     remotePatterns: [
