@@ -38,7 +38,7 @@ const Play: NextPage = () => {
       </div>
       <div className="container items-center content-center pt-4 pb-10 relative z-10">
         <Metatags
-          title="Game on :)"
+          title="Games"
           description="What I'm currently playing on Steam."
         />
         {presence?.state === "disabled" ? (
