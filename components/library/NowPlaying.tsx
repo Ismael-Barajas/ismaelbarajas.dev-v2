@@ -9,7 +9,6 @@ import {
 } from "lib/songProgress";
 import { mixWithWhite } from "lib/color";
 import { formatDuration, timeAgo } from "lib/time";
-import PopularityFlame from "./PopularityFlame";
 import Image from "next/image";
 
 /**
@@ -557,12 +556,6 @@ const NowPlaying = ({ variant = "card" }: { variant?: "card" | "compact" }) => {
                   {data.title}
                 </p>
               </a>
-              {typeof data.popularity === "number" && !lastPlayedAt && (
-                <PopularityFlame
-                  popularity={data.popularity}
-                  palette={colorPalette}
-                />
-              )}
               {data.explicit && <ExplicitBadge />}
             </div>
           ) : (

@@ -104,7 +104,6 @@ const track = {
   name: "Song",
   duration_ms: 200_000,
   explicit: false,
-  popularity: 50,
   artists: [{ name: "Artist" }],
   album: { name: "Album", images: [] },
   external_urls: { spotify: "https://open.spotify.com/track/x" },

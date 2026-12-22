@@ -8,7 +8,6 @@ type SavedTrack = {
   explicit: boolean;
   external_urls: { spotify: string };
   name: string;
-  popularity: number;
 };
 
 type SavedEntry = {
@@ -53,7 +52,6 @@ export default async function likedSongs(
         artist: (entry.track.artists ?? []).map((a) => a.name).join(", "),
         durationMs: entry.track.duration_ms ?? 0,
         explicit: Boolean(entry.track.explicit),
-        popularity: entry.track.popularity,
         songUrl: entry.track.external_urls?.spotify ?? "",
         title: entry.track.name,
       }));

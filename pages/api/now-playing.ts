@@ -85,8 +85,6 @@ const mapItem = async (item: any, isEpisode: boolean) => {
     durationMs: (item.duration_ms as number) ?? 0,
     explicit: Boolean(item.explicit),
     palette: await extractPalette(albumImageUrl),
-    // Spotify only scores tracks; episodes have no popularity.
-    popularity: isEpisode ? undefined : (item.popularity as number),
     songUrl: item.external_urls.spotify as string,
     title: item.name as string,
     type: isEpisode ? "episode" : "track",

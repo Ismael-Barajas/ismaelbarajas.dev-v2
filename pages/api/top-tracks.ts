@@ -45,13 +45,11 @@ export default async function topTracks(
       explicit: boolean;
       external_urls: { spotify: string };
       name: string;
-      popularity: number;
     }) => ({
       albumImageUrl: track.album.images?.[0]?.url ?? "",
       artist: track.artists.map((a) => a.name).join(", "),
       durationMs: track.duration_ms ?? 0,
       explicit: Boolean(track.explicit),
-      popularity: track.popularity,
       songUrl: track.external_urls.spotify,
       title: track.name,
     }),
