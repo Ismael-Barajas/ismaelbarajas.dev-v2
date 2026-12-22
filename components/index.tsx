@@ -9,7 +9,6 @@ export { default as TopTracks } from "./library/TopTracks";
 export { default as Playlists } from "./library/Playlists";
 export { default as LikedSongs } from "./library/LikedSongs";
 export { default as ListenTabs } from "./library/ListenTabs";
-export { default as PopularityFlame } from "./library/PopularityFlame";
 export { default as BackToTop } from "./library/BackToTop";
 export { default as ProgressBar } from "./library/ProgressBar";
 export { default as ToolTip } from "./library/ToolTip";

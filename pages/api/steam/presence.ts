@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { Vibrant } from "node-vibrant/node";
+import { getPalette } from "lib/palette";
 import type { PaletteColors } from "lib/nowPlayingFetcher";
 import {
   getPlayerSummary,
@@ -74,7 +74,7 @@ const extractPalette = async (
   if (cached) return cached;
   if (!isAllowedImageUrl(imageUrl)) return {};
   try {
-    const p = await Vibrant.from(imageUrl).getPalette();
+    const p = await getPalette(imageUrl);
     const palette = {
       vibrant: p.Vibrant?.hex,
       muted: p.Muted?.hex,

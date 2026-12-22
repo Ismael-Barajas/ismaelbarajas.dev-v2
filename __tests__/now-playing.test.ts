@@ -87,14 +87,10 @@ describe("nowPlayingRefreshInterval", () => {
 // Palette extraction is skipped, but tests can make it "take" wall-clock time
 // to simulate slow origin work between the Spotify sample and the response.
 const clock = vi.hoisted(() => ({ paletteMs: 0 }));
-vi.mock("node-vibrant/node", () => ({
-  Vibrant: {
-    from: () => ({
-      getPalette: () => {
-        if (clock.paletteMs) vi.setSystemTime(Date.now() + clock.paletteMs);
-        return Promise.reject(new Error("skip"));
-      },
-    }),
+vi.mock("lib/palette", () => ({
+  getPalette: () => {
+    if (clock.paletteMs) vi.setSystemTime(Date.now() + clock.paletteMs);
+    return Promise.reject(new Error("skip"));
   },
 }));
 
@@ -108,7 +104,6 @@ const track = {
   name: "Song",
   duration_ms: 200_000,
   explicit: false,
-  popularity: 50,
   artists: [{ name: "Artist" }],
   album: { name: "Album", images: [] },
   external_urls: { spotify: "https://open.spotify.com/track/x" },

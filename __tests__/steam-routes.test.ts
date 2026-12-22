@@ -1,17 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-const vibrant = vi.hoisted(() => ({
-  from: vi.fn(),
-  getPalette: vi.fn(),
-}));
-vi.mock("node-vibrant/node", () => ({
-  Vibrant: {
-    from: (url: string) => {
-      vibrant.from(url);
-      return { getPalette: vibrant.getPalette };
-    },
-  },
-}));
+const palette = vi.hoisted(() => ({ getPalette: vi.fn() }));
+vi.mock("lib/palette", () => palette);
 
 // Only the network edges are mocked; the pure mappers run for real.
 const steam = vi.hoisted(() => ({
@@ -62,8 +52,7 @@ describe("GET /api/steam/presence", () => {
     vi.resetModules();
     steam.isSteamConfigured.mockReset().mockReturnValue(true);
     steam.getPlayerSummary.mockReset();
-    vibrant.from.mockReset();
-    vibrant.getPalette.mockReset().mockResolvedValue({
+    palette.getPalette.mockReset().mockResolvedValue({
       Vibrant: { hex: "#ff0000" },
       Muted: { hex: "#00ff00" },
     });
@@ -104,7 +93,7 @@ describe("GET /api/steam/presence", () => {
       avatarUrl: "https://avatars.steamstatic.com/abc_full.jpg",
       profileUrl: "https://steamcommunity.com/id/ismael/",
     });
-    expect(vibrant.from).not.toHaveBeenCalled();
+    expect(palette.getPalette).not.toHaveBeenCalled();
   });
 
   it("serves offline presence with lastSeen", async () => {
@@ -122,7 +111,7 @@ describe("GET /api/steam/presence", () => {
     );
     const res = mockRes();
     await handler({ method: "GET" }, res);
-    expect(vibrant.from).toHaveBeenCalledWith(HADES_HEADER);
+    expect(palette.getPalette).toHaveBeenCalledWith(HADES_HEADER);
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
         state: "playing",
@@ -139,14 +128,14 @@ describe("GET /api/steam/presence", () => {
     await handler({ method: "GET" }, mockRes());
     const res = mockRes();
     await handler({ method: "GET" }, res);
-    expect(vibrant.getPalette).toHaveBeenCalledTimes(1);
+    expect(palette.getPalette).toHaveBeenCalledTimes(1);
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({ palette: expect.objectContaining({ vibrant: "#ff0000" }) }),
     );
   });
 
   it("still serves presence when palette extraction fails", async () => {
-    vibrant.getPalette.mockRejectedValue(new Error("boom"));
+    palette.getPalette.mockRejectedValue(new Error("boom"));
     steam.getPlayerSummary.mockResolvedValue(
       summary({ gameid: "1145360", gameextrainfo: "Hades" }),
     );
@@ -164,7 +153,7 @@ describe("GET /api/steam/presence", () => {
     );
     const res = mockRes();
     await handler({ method: "GET" }, res);
-    expect(vibrant.from).not.toHaveBeenCalled();
+    expect(palette.getPalette).not.toHaveBeenCalled();
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
         state: "playing",

@@ -3,14 +3,12 @@ import { useState } from "react";
 import Image from "next/image";
 import fetcher from "lib/fetcher";
 import { formatDuration } from "lib/time";
-import PopularityFlame from "./PopularityFlame";
 
 export interface TrackSummary {
   albumImageUrl: string;
   artist: string;
   durationMs: number;
   explicit: boolean;
-  popularity: number;
   songUrl: string;
   title: string;
 }
@@ -28,19 +26,18 @@ const RANGES = [
 
 type RangeKey = (typeof RANGES)[number]["key"];
 
-/** Shared meta strip: flame with score and track length. */
+/** Shared track length label. */
 export const TrackMeta = ({
   track,
   className = "",
 }: {
-  track: Pick<TrackSummary, "popularity" | "durationMs">;
+  track: Pick<TrackSummary, "durationMs">;
   className?: string;
 }) => (
   <div
-    className={`flex items-center gap-3 text-xs tabular-nums text-gray-500 dark:text-gray-400 ${className}`}
+    className={`text-xs tabular-nums text-gray-500 dark:text-gray-400 ${className}`}
   >
-    <PopularityFlame popularity={track.popularity} size={14} />
-    <span>{formatDuration(track.durationMs)}</span>
+    {formatDuration(track.durationMs)}
   </div>
 );
 

@@ -30,7 +30,6 @@ const track = (name: string) => ({
   explicit: false,
   external_urls: { spotify: `https://open.spotify.com/track/${name}` },
   name,
-  popularity: 50,
 });
 
 describe("GET /api/liked-songs", () => {
