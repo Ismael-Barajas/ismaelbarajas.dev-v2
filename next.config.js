@@ -33,6 +33,8 @@ module.exports = {
   reactStrictMode: true,
   // Stop `next dev` from appending its agent-rules block to CLAUDE.md/AGENTS.md.
   agentRules: false,
+  // Same for the upgrade-reminder block added in Next 16.5.
+  experimental: { agentUpgrade: false },
   serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg"],
   transpilePackages: ["three", "@react-three/fiber", "@react-three/postprocessing", "its-fine"],
   turbopack: {},

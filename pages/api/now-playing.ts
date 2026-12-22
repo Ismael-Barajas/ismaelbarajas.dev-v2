@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getNowPlaying, getRecentlyPlayed } from "lib/spotify";
-import { Vibrant } from "node-vibrant/node";
+import { getPalette } from "lib/palette";
 
 type Palette = Record<string, string | undefined>;
 
@@ -49,7 +49,7 @@ export const isAllowedImageUrl = (imageUrl: string): boolean => {
 const extractPalette = async (imageUrl: string): Promise<Palette> => {
   if (!imageUrl || !isAllowedImageUrl(imageUrl)) return {};
   try {
-    const p = await Vibrant.from(imageUrl).getPalette();
+    const p = await getPalette(imageUrl);
     return {
       vibrant: p.Vibrant?.hex,
       muted: p.Muted?.hex,
